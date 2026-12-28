@@ -1,7 +1,7 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import starterPuzzles from './data/puzzles.json';
 import { STRATEGIES, STRATEGY_LABEL, id, type Attempt, type Puzzle, type Store } from './types';
-import { archiveCurrent, elapsedLabel, enter, erase, newAttempt, undo } from './game';
+import { archiveCurrent, elapsedLabel, enter, erase, markSolutionUsed, newAttempt, undo } from './game';
 import { exportBackup, loadStore, mergeBackup, saveStore } from './storage';
 import { Board } from './components/Board';
 import { Icon, type IconName } from './components/Icon';
@@ -133,7 +133,12 @@ export default function App() {
   async function star(){
     try{await commit(s=>{if(s.current){const snapshot=structuredClone(s.current);snapshot.undo=[];s.snapshots.push({id:id(),savedAt:new Date().toISOString(),attempt:snapshot});}return s;});notify('Board saved. Find the snapshot in Saved.');}catch{/* Error is reported by commit. */}
   }
-  function expose(amount:number){setReveal(amount);if(amount>0&&!state.current?.current?.revealed)void commit(s=>{if(s.current)s.current.revealed=true;return s;}).catch(()=>{});}
+  function toggleSolution(){
+    const opening=!unlocked;
+    setUnlocked(opening);setReveal(0);
+    if(opening)void commit(s=>{if(s.current)s.current=markSolutionUsed(s.current);return s;}).catch(()=>{});
+  }
+  function expose(amount:number){setReveal(amount);if(amount>0&&!state.current?.current?.revealed)void commit(s=>{if(s.current)s.current=markSolutionUsed(s.current);return s;}).catch(()=>{});}
   async function exportData(){
     try{const s=await commit(s=>s);const blob=new Blob([exportBackup(s)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`killer-sudoku-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);notify('JSON backup exported.');}catch{/* Error is reported by commit. */}
   }
@@ -170,7 +175,7 @@ export default function App() {
     </header>
     <main>
       {tab==='play'&&<section className="play-page" aria-label="Play Killer Sudoku">
-        <div className="play-heading"><span/><div className="board-extras"><button className="icon-button" onClick={()=>void star()} aria-label="Save board snapshot" title="Save a snapshot"><Icon name="star" size={22}/></button><button className={`icon-button ${unlocked?'is-active':''}`} aria-label={unlocked?'Lock solution reveal':'Unlock solution reveal'} aria-pressed={unlocked} title="Unlock, then drag right to peek at the solution" disabled={!active} onClick={()=>{setUnlocked(!unlocked);setReveal(0);}}><Icon name={unlocked?'unlock':'lock'} size={21}/></button></div></div>
+        <div className="play-heading"><span className="analysis-exclusion" role="status">{current.revealed?'Excluded from default analysis':''}</span><div className="board-extras"><button className="icon-button" onClick={()=>void star()} aria-label="Save board snapshot" title="Save a snapshot"><Icon name="star" size={22}/></button><button className={`icon-button ${unlocked?'is-active':''}`} aria-label={unlocked?'Lock solution reveal':'Unlock solution reveal'} aria-pressed={unlocked} title="Unlock to reveal the solution. Excludes this attempt from default analysis." disabled={!active} onClick={toggleSolution}><Icon name={unlocked?'unlock':'lock'} size={21}/></button></div></div>
         <div className="game-layout"><div className="board-column"><div className="game-stats"><div><span>Difficulty</span><strong>Expert</strong></div><div><span>Mistakes</span><strong aria-live="polite">{current.mistakes}</strong></div><div className="time-stat"><span>Time</span><strong>{elapsedLabel(elapsed)}</strong></div><button className="pause-button" aria-label={paused?'Resume game':'Pause game'} disabled={!isPlaying} onClick={()=>paused?resume():pause()}><Icon name={paused?'play':'pause'} size={24}/></button></div>
           <Board puzzle={puzzle} attempt={current} selected={selected} onSelect={setSelected} paused={paused&&isPlaying} onResume={resume} unlocked={unlocked} onReveal={expose} onRelock={relock} reveal={reveal}/>
           <div className="board-caption"><span>{unlocked?'Drag right to reveal. Release to hide. Space also reveals.':`Puzzle ${puzzle.id.replace('ks-v1-','')}${current.replay?' · Replay':''}`}</span><span className="expert-tag">EXPERT</span></div>

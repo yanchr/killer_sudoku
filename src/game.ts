@@ -3,6 +3,10 @@ import { bit, PEERS } from './engine/solver';
 export function newAttempt(puzzle: Puzzle, settings: Settings, sourceAttemptId?: string): Attempt {
   return { id: id(), puzzleId: puzzle.id, startedAt: new Date().toISOString(), elapsedMs: 0, mistakes: 0, strategy: 'default', settings: {...settings}, settingsChanges: [], revealed: false, replay: !!sourceAttemptId, ...(sourceAttemptId ? { sourceAttemptId } : {}), status: 'playing', values: Array(81).fill(0), notes: Array(81).fill(0), undo: [] };
 }
+export function markSolutionUsed(a: Attempt): Attempt {
+  if (a.status !== 'playing' || a.revealed) return a;
+  return { ...a, revealed: true };
+}
 const frame = (a: Attempt): Frame => ({ values: [...a.values], notes: [...a.notes] });
 export function enter(a: Attempt, p: Puzzle, cell: number, digit: number, notesMode: boolean): Attempt {
   if (a.status !== 'playing' || cell < 0 || cell > 80 || digit < 1 || digit > 9) return a;
