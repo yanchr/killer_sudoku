@@ -1,4 +1,4 @@
-import { id, type Attempt, type Frame, type Puzzle, type Settings, type Store } from './types';
+import { id, STRATEGIES, type Attempt, type Frame, type Puzzle, type Settings, type Store } from './types';
 import { bit, PEERS } from './engine/solver';
 export function newAttempt(puzzle: Puzzle, settings: Settings, sourceAttemptId?: string): Attempt {
   return { id: id(), puzzleId: puzzle.id, startedAt: new Date().toISOString(), elapsedMs: 0, mistakes: 0, strategy: 'default', settings: {...settings}, settingsChanges: [], revealed: false, replay: !!sourceAttemptId, ...(sourceAttemptId ? { sourceAttemptId } : {}), status: 'playing', values: Array(81).fill(0), notes: Array(81).fill(0), undo: [] };
@@ -39,6 +39,18 @@ export function archiveCurrent(s: Store): Store {
   attempt.undo = [];
   if (attempt.status === 'playing') { attempt.status = 'abandoned'; attempt.endedAt = new Date().toISOString(); }
   return { ...s, history: [...s.history, attempt] };
+}
+export function cycleHistoryStrategy(s: Store, attemptId: string): Store {
+  const attempt = s.history.find(a => a.id === attemptId);
+  if (!attempt) return s;
+  const strategy = STRATEGIES[(STRATEGIES.indexOf(attempt.strategy) + 1) % STRATEGIES.length];
+  return {
+    ...s,
+    history: s.history.map(a => a.id === attemptId ? { ...a, strategy } : a),
+    current: s.current?.id === attemptId && s.current.status === 'completed'
+      ? { ...s.current, strategy }
+      : s.current,
+  };
 }
 export function elapsedLabel(ms: number): string {
   const seconds = Math.floor(ms / 1000), h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60, s = seconds % 60;

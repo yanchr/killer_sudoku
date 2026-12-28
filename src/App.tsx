@@ -1,7 +1,7 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import starterPuzzles from './data/puzzles.json';
 import { STRATEGIES, STRATEGY_LABEL, id, type Attempt, type Puzzle, type Store } from './types';
-import { archiveCurrent, elapsedLabel, enter, erase, markSolutionUsed, newAttempt, undo } from './game';
+import { archiveCurrent, cycleHistoryStrategy, elapsedLabel, enter, erase, markSolutionUsed, newAttempt, undo } from './game';
 import { exportBackup, loadStore, mergeBackup, saveStore } from './storage';
 import { Board } from './components/Board';
 import { Icon, type IconName } from './components/Icon';
@@ -187,7 +187,12 @@ export default function App() {
           {current.status==='completed'&&<div className="completion-card" role="status"><span className="completion-check"><Icon name="check" size={28}/></span><h2>Beautifully solved.</h2><p>{elapsedLabel(current.elapsedMs)} · {current.mistakes} {current.mistakes===1?'mistake':'mistakes'}</p><small>{current.revealed?'Saved with solution reveal.':'Your result is saved in Analysis.'}</small></div>}
         </aside></div>
       </section>}
-      {tab==='analysis'&&<Analysis history={store.history}/>}
+      {tab==='analysis'&&<Analysis history={store.history} onCycleStrategy={attemptId=>{
+        void commit(s=>cycleHistoryStrategy(s,attemptId)).then(saved=>{
+          const attempt=saved.history.find(a=>a.id===attemptId);
+          if(attempt)notify(`Strategy: ${STRATEGY_LABEL[attempt.strategy]}`);
+        }).catch(()=>{});
+      }}/>}
       {tab==='saved'&&<section className="saved-page"><div className="page-heading"><div><span className="eyebrow">WORTH ANOTHER LOOK</span><h1>Saved boards</h1><p>Snapshots of your boards, ready to revisit.</p></div><span className="count-badge">{store.snapshots.length} saved</span></div>
         {viewed&&viewedPuzzle?<><button className="text-button back-button" onClick={()=>setSavedView(null)}>← All saved boards</button><div className="snapshot-detail"><Board puzzle={viewedPuzzle} attempt={viewed.attempt} readOnly/><div><span className="eyebrow">SAVED SNAPSHOT</span><h2>{new Date(viewed.savedAt).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</h2><p>{elapsedLabel(viewed.attempt.elapsedMs)} · {viewed.attempt.mistakes} mistakes</p><p>{STRATEGY_LABEL[viewed.attempt.strategy]}{viewed.attempt.revealed?' · Solution revealed':''}</p><dl><dt>Remove candidates</dt><dd>{viewed.attempt.settings.autoRemove?'On':'Off'}</dd><dt>Highlight matches</dt><dd>{viewed.attempt.settings.highlight?'On':'Off'}</dd></dl><button className="primary" onClick={()=>requestNew(viewedPuzzle,viewed.attempt.id)}><Icon name="refresh" size={19}/>Play again</button><p className="chart-note">Starts this puzzle empty as a new attempt. This snapshot stays exactly as it is.</p></div></div></>:store.snapshots.length?<div className="saved-grid">{[...store.snapshots].reverse().map(s=>{const p=store.puzzles.find(p=>p.id===s.attempt.puzzleId)!;return <article className="saved-card" key={s.id}><button className="snapshot-open" onClick={()=>setSavedView(s.id)} aria-label={`Open saved board from ${new Date(s.savedAt).toLocaleString()}`}><Board puzzle={p} attempt={s.attempt} miniature/><div><h3>{new Date(s.savedAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</h3><span>{elapsedLabel(s.attempt.elapsedMs)} · {STRATEGY_LABEL[s.attempt.strategy]}</span></div></button><div className="saved-card-actions"><button className="text-button" onClick={()=>requestNew(p,s.attempt.id)}>Play again <Icon name="refresh" size={16}/></button><button className="icon-button" aria-label="Remove saved snapshot" onClick={()=>void commit(st=>({...st,snapshots:st.snapshots.filter(x=>x.id!==s.id)})).catch(()=>{})}><Icon name="trash" size={18}/></button></div></article>;})}</div>:<div className="empty-state saved-empty"><span className="empty-icon"><Icon name="star" size={40}/></span><h2>Keep a board for later</h2><p>Tap the star while playing to preserve your numbers,<br/>notes, and the moment you saved it.</p><button className="subtle-button" onClick={()=>changeTab('play')}>Back to your puzzle <Icon name="chevron" size={17}/></button></div>}
       </section>}
