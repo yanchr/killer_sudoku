@@ -207,7 +207,7 @@
   }
 
   .play-active {
-    --phone-nav-height: calc(70px + var(--mobile-footer-gap));
+    --phone-nav-height: calc(50px + var(--mobile-nav-padding));
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
@@ -374,16 +374,16 @@
     display: grid;
     place-items: center;
     position: absolute;
-    bottom: calc(100% + 7px);
+    bottom: calc(100% + 3px);
     left: 50%;
     transform: translateX(-50%);
-    width: 62px;
-    height: 76px;
-    border-radius: 17px;
+    width: 44px;
+    height: 46px;
+    border-radius: 12px;
     background: #fff;
     color: #596d86;
-    box-shadow: 0 4px 25px #23395226;
-    font-size: 46px;
+    box-shadow: 0 3px 15px #23395220;
+    font-size: 30px;
     line-height: 1;
     font-weight: 400;
     z-index: 30;
@@ -394,11 +394,11 @@
   .key-bubble::after {
     content: '';
     position: absolute;
-    bottom: -10px;
+    bottom: -6px;
     left: 50%;
     transform: translateX(-50%);
-    width: 22px;
-    height: 15px;
+    width: 16px;
+    height: 9px;
     background: #fff;
     clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%);
   }
@@ -532,10 +532,10 @@
   flex-shrink: 0;
 }
 
-/* Temporary space for the hosting badge below the phone navigation. */
+/* Solid phone navigation with only the padding needed at the screen edge. */
 @media (max-width: 700px) {
   .app-shell {
-    --mobile-footer-gap: 40px;
+    --mobile-nav-padding: max(10px, env(safe-area-inset-bottom));
   }
 
   .app-header {
@@ -549,18 +549,58 @@
   }
 
   .tabs {
-    bottom: var(--mobile-footer-gap);
-    padding-bottom: 20px;
+    bottom: 0;
+    padding-bottom: var(--mobile-nav-padding);
     background: #fff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
   .app-footer {
-    margin-bottom: calc(65px + var(--mobile-footer-gap));
+    margin-bottom: calc(55px + var(--mobile-nav-padding));
   }
 
   .toast {
-    bottom: calc(80px + env(safe-area-inset-bottom) + var(--mobile-footer-gap));
+    bottom: calc(60px + var(--mobile-nav-padding));
   }
+}
+
+
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .board.is-finishing {
+    animation: finish-board 1.3s ease-out;
+  }
+
+  .board.is-finishing .cell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #c7ead9;
+    pointer-events: none;
+    opacity: 0;
+    animation: finish-cell .65s ease-out both;
+    animation-delay: var(--finish-delay);
+  }
+
+  .board.is-finishing .digit {
+    position: relative;
+    z-index: 1;
+    animation: finish-digit .65s ease-out both;
+    animation-delay: var(--finish-delay);
+  }
+}
+
+@keyframes finish-board {
+  0%, 100% { border-color: #34495e; }
+  35% { border-color: #70aa8e; }
+}
+
+@keyframes finish-cell {
+  0%, 100% { opacity: 0; }
+  35% { opacity: .65; }
+}
+
+@keyframes finish-digit {
+  0%, 100% { transform: scale(1); color: var(--blue); }
+  35% { transform: scale(1.12); color: #4b896c; }
 }

@@ -35,7 +35,7 @@ export function Keypad({ notes, disabled, contextKey, onNumber }: Props) {
   function showFeedback(digit: number) {
     clearTimeout(timer.current);
     setFeedback({ digit, sequence: ++sequence.current });
-    timer.current = setTimeout(() => setFeedback(null), 1000);
+    timer.current = setTimeout(() => setFeedback(null), 500);
   }
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
     if (disabled || !event.isPrimary || gesture.current || event.button !== 0) return;

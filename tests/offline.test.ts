@@ -24,5 +24,21 @@ test('production build includes every referenced offline asset',()=>{
  if(!existsSync('dist/sw.js'))return;
  const source=readFileSync('dist/sw.js','utf8'),match=source.match(/const ASSETS = (\[.*\]);/);assert.ok(match);
  const assets=JSON.parse(match[1]) as string[];assert.ok(assets.includes('./index.html'));assert.ok(assets.some(a=>a.includes('puzzle.worker')));
+ assert.ok(!assets.includes('./_headers'),'Netlify configuration must not break offline installation');
+ assert.ok(!assets.includes('./_redirects'));
  for(const asset of assets)assert.equal(existsSync('dist/'+asset.slice(2)),true,asset);
+});
+
+test('Netlify deploy includes the script policy and preserves bundled script loading',()=>{
+ if(!existsSync('dist/_headers'))throw new Error('Run npm run build before deployment checks');
+ const headers=readFileSync('dist/_headers','utf8');
+ assert.match(headers,/Content-Security-Policy:\s*script-src 'self'/);
+ assert.ok(!headers.includes("'unsafe-inline'"));
+ const html=readFileSync('dist/index.html','utf8');
+ const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+ assert.ok(scripts.length>0);
+ for(const script of scripts){
+   assert.match(script[1],/src="\/assets\/[^" ]+\.js"/);
+   assert.equal(script[2].trim(),'');
+ }
 });

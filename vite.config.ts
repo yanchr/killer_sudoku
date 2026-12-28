@@ -8,7 +8,9 @@ export default defineConfig({
     closeBundle() {
       const root=resolve('dist');
       const list=(dir:string):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?list(resolve(dir,f.name)):[resolve(dir,f.name)]);
-      const assets=list(root).filter(f=>!f.endsWith('/sw.js')).map(f=>'./'+f.slice(root.length+1));
+      // Netlify consumes these files as configuration instead of serving them as assets.
+      const configurationFiles=new Set(['_headers','_redirects']);
+      const assets=list(root).filter(f=>!f.endsWith('/sw.js')&&!configurationFiles.has(f.slice(root.length+1))).map(f=>'./'+f.slice(root.length+1));
       const source=readFileSync('scripts/service-worker.js','utf8').replace('__CACHE__',`killer-assets-${Date.now()}`).replace('__ASSETS__',JSON.stringify(assets));
       writeFileSync(resolve(root,'sw.js'),source);
     },
