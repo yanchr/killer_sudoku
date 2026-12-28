@@ -346,6 +346,14 @@
     pointer-events: none;
   }
 
+  .number-pad.notes-mode .keypad-digit {
+    position: static;
+    font-size: 1em;
+    line-height: inherit;
+    font-weight: inherit;
+    color: #7c8796;
+  }
+
   .number-pad .key-bubble {
     display: grid;
     place-items: center;

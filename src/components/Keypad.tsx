@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { crossedDigits, type NumberKey, type Point } from '../keypad';
+import { NotesSwipe, type NumberKey, type Point } from '../keypad';
 
 interface Props {
   notes: boolean;
@@ -11,9 +11,8 @@ interface Gesture {
   pointerId: number;
   first: number;
   start: Point;
-  previous: Point;
   keys: NumberKey[];
-  seen: Set<number>;
+  swipe: NotesSwipe;
   swiping: boolean;
   notes: boolean;
   onNumber: (digit: number) => void;
@@ -52,7 +51,7 @@ export function Keypad({ notes, disabled, contextKey, onNumber }: Props) {
       const rect = key.getBoundingClientRect();
       return { digit: Number(key.dataset.digit), left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
     });
-    gesture.current = { pointerId: event.pointerId, first: Number(button.dataset.digit), start, previous: start, keys, seen: new Set(), swiping: false, notes, onNumber };
+    gesture.current = { pointerId: event.pointerId, first: Number(button.dataset.digit), start, keys, swipe: new NotesSwipe(start, keys), swiping: false, notes, onNumber };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -63,10 +62,8 @@ export function Keypad({ notes, disabled, contextKey, onNumber }: Props) {
     const changedKey = g.keys.some(key => key.digit !== g.first && point.x >= key.left && point.x <= key.right && point.y >= key.top && point.y <= key.bottom);
     if (!g.swiping && (Math.hypot(point.x - g.start.x, point.y - g.start.y) >= 8 || changedKey)) g.swiping = true;
     if (g.swiping && g.notes) {
-      for (const digit of crossedDigits(g.previous, point, g.keys, g.seen)) g.onNumber(digit);
+      for (const digit of g.swipe.move(point)) g.onNumber(digit);
     }
-    // Keep the original contact until the swipe threshold is crossed.
-    if (g.swiping) g.previous = point;
   }
   function finish(event: PointerEvent<HTMLDivElement>, cancelled = false) {
     const g = gesture.current;
